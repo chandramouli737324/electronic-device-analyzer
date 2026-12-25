@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "ScanRecord": {
+      "title": "ScanRecord",
+      "description": "Electronic component scan identification history entry saved for a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Resistors", "Capacitors", "Inductors", "BJTs", "FETs", "Diodes", "Integrated Circuits", "Unknown"]
+        },
+        "componentName": {
+          "type": "string",
+          "description": "Predicted or verified component name"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["IDENTIFIED", "PARTIALLY_IDENTIFIED", "NEEDS_CLEARER_IMAGE", "UNKNOWN"]
+        },
+        "extractedMarkings": {
+          "type": "string",
+          "description": "OCR-extracted printed markings if readable"
+        },
+        "extractedValue": {
+          "type": "string",
+          "description": "Calculated or extracted electrical value"
+        },
+        "colorBands": {
+          "type": "string",
+          "description": "Comma-separated resistor color bands if applicable"
+        },
+        "toleranceOrRating": {
+          "type": "string",
+          "description": "Tolerance or voltage rating when readable or verified"
+        },
+        "workingPrinciple": {
+          "type": "string",
+          "description": "Brief working principle explanation"
+        },
+        "applications": {
+          "type": "string",
+          "description": "Common electronics applications"
+        },
+        "pinoutNotes": {
+          "type": "string",
+          "description": "Pin configuration notes when applicable"
+        },
+        "verificationLevel": {
+          "type": "string",
+          "enum": ["AI_VISUAL", "OCR_EXTRACTED", "VERIFIED_DB", "UNVERIFIED"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user lab notes"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "category", "componentName", "status", "verificationLevel", "createdAt", "updatedAt"]
+    },
+    "QuizResultRecord": {
+      "title": "QuizResultRecord",
+      "description": "Completed electronics quiz score record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "score": {
+          "type": "integer",
+          "description": "Number of correct answers"
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total questions in quiz attempt"
+        },
+        "topic": {
+          "type": "string",
+          "description": "Quiz topic name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "score", "totalQuestions", "topic", "createdAt"]
+    },
+    "LessonProgressRecord": {
+      "title": "LessonProgressRecord",
+      "description": "Completion state for an interactive learning centre lesson.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Identifier of the lesson"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the lesson has been completed"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "lessonId", "completed", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "ScanRecord" },
+      "description": "Per-user identification history records"
+    },
+    "/users/{userId}/quiz_results/{resultId}": {
+      "schema": { "$ref": "QuizResultRecord" },
+      "description": "Per-user quiz attempt history"
+    },
+    "/users/{userId}/lesson_progress/{lessonId}": {
+      "schema": { "$ref": "LessonProgressRecord" },
+      "description": "Per-user learning lesson completion status"
+    }
+  }
+}

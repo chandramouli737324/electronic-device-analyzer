@@ -1,0 +1,6 @@
+{
+  "name": "ElectroVision AI",
+  "description": "AI-based electronic component recognition, analysis, and interactive learning platform using computer vision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

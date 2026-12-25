@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strict per-user isolation: each signed-in user can ONLY access their own data
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Resistors',
+        'Capacitors',
+        'Inductors',
+        'BJTs',
+        'FETs',
+        'Diodes',
+        'Integrated Circuits',
+        'Unknown'
+      ];
+    }
+
+    function isValidScanStatus(status) {
+      return status in [
+        'IDENTIFIED',
+        'PARTIALLY_IDENTIFIED',
+        'NEEDS_CLEARER_IMAGE',
+        'UNKNOWN'
+      ];
+    }
+
+    function isValidVerificationLevel(level) {
+      return level in [
+        'AI_VISUAL',
+        'OCR_EXTRACTED',
+        'VERIFIED_DB',
+        'UNVERIFIED'
+      ];
+    }
+
+    function isValidScanRecord(data, userId) {
+      return data.userId == userId &&
+        data.category is string && isValidCategory(data.category) &&
+        data.componentName is string && data.componentName.size() >= 1 && data.componentName.size() <= 120 &&
+        data.status is string && isValidScanStatus(data.status) &&
+        data.verificationLevel is string && isValidVerificationLevel(data.verificationLevel) &&
+        (!('extractedMarkings' in data) || (data.extractedMarkings is string && data.extractedMarkings.size() <= 300)) &&
+        (!('extractedValue' in data) || (data.extractedValue is string && data.extractedValue.size() <= 120)) &&
+        (!('colorBands' in data) || (data.colorBands is string && data.colorBands.size() <= 200)) &&
+        (!('toleranceOrRating' in data) || (data.toleranceOrRating is string && data.toleranceOrRating.size() <= 120)) &&
+        (!('workingPrinciple' in data) || (data.workingPrinciple is string && data.workingPrinciple.size() <= 1200)) &&
+        (!('applications' in data) || (data.applications is string && data.applications.size() <= 800)) &&
+        (!('pinoutNotes' in data) || (data.pinoutNotes is string && data.pinoutNotes.size() <= 800)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizResult(data, userId) {
+      return data.userId == userId &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+        data.score <= data.totalQuestions &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLessonProgress(data, userId, lessonId) {
+      return data.userId == userId &&
+        data.lessonId == lessonId &&
+        data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 80 &&
+        data.completed is bool &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/scans/{scanId} {
+      allow get: if isOwner(userId) && isValidId(scanId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(scanId) &&
+        incoming().keys().hasAll(['userId', 'category', 'componentName', 'status', 'verificationLevel', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'category', 'componentName', 'status', 'extractedMarkings',
+          'extractedValue', 'colorBands', 'toleranceOrRating', 'workingPrinciple',
+          'applications', 'pinoutNotes', 'verificationLevel', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidScanRecord(incoming(), userId);
+      allow update: if isValidScanRecord(incoming(), userId) &&
+        isOwner(userId) &&
+        isValidId(scanId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(scanId);
+    }
+
+    match /users/{userId}/quiz_results/{resultId} {
+      allow get: if isOwner(userId) && isValidId(resultId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(resultId) &&
+        incoming().keys().hasAll(['userId', 'score', 'totalQuestions', 'topic', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'score', 'totalQuestions', 'topic', 'createdAt']) &&
+        isValidQuizResult(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(resultId);
+    }
+
+    match /users/{userId}/lesson_progress/{lessonId} {
+      allow get: if isOwner(userId) && isValidId(lessonId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(lessonId) &&
+        incoming().keys().hasAll(['userId', 'lessonId', 'completed', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'lessonId', 'completed', 'updatedAt']) &&
+        isValidLessonProgress(incoming(), userId, lessonId);
+      allow update: if isValidLessonProgress(incoming(), userId, lessonId) &&
+        isOwner(userId) &&
+        isValidId(lessonId) &&
+        incoming().userId == existing().userId &&
+        incoming().lessonId == existing().lessonId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(lessonId);
+    }
+  }
+}

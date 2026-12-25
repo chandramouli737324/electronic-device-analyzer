@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">ElectroVision AI</string>
+    <string name="app_tagline">See It. Identify It. Understand It.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_learn">Learn</string>
+    <string name="camera_permission_rationale">Camera access is used to capture electronic components directly on your workbench. You can also pick a photo from your device.</string>
+    <string name="grant_camera_permission">Enable Camera</string>
+    <string name="pick_photo">Upload Photo</string>
+    <string name="capture_and_identify">Capture &amp; Identify</string>
+    <string name="cd_app_logo">ElectroVision AI logo</string>
+    <string name="cd_hero_banner">ElectroVision AI laboratory circuit banner</string>
+    <string name="cd_scanner_guide">Reference guide of electronic components under ring lighting</string>
+    <string name="cd_learning_banner">Oscilloscope waveform and electronic component symbols</string>
+    <string name="cd_auth_banner">Silicon microchip inside optical scan rings</string>
+</resources>
